@@ -664,8 +664,9 @@
     if(!sub) return '';
     let tz = 'Asia/Bangkok';
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
+    const j = (typeof sub.toJSON === 'function') ? sub.toJSON() : sub;
     const code = JSON.stringify({
-      v: 1, endpoint: sub.endpoint, keys: sub.keys,
+      v: 1, endpoint: j.endpoint, keys: j.keys,
       time: remindTime(), tz: tz, ts: Date.now()
     });
     window.__reminderCode = code;

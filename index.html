@@ -38,6 +38,9 @@
   .notif-ctl input[type=time]{font:inherit;font-size:14px;font-weight:800;padding:9px 8px;border-radius:12px;border:2px solid #221a33;background:#fff;color:#221a33;box-shadow:3px 3px 0 #221a33}
   .notif-btn{flex:0 0 auto;padding:12px 14px}
   .notif.on .notif-txt b{color:#1f9d55}
+  .notif-code{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px dashed #d8cbae;padding-top:10px}
+  .notif-copy{padding:10px 13px;font-size:13px}
+  .notif-hint{font-size:11.5px;line-height:1.4;color:#75688a;font-weight:600;flex:1 1 150px;min-width:0}
   .notif.on .notif-btn:disabled{opacity:1;background:#1f9d55;border-color:#1f9d55;box-shadow:3px 3px 0 #221a33;color:#fff}
 
   .today-row{display:flex;align-items:center;gap:14px;justify-content:space-between}
@@ -170,6 +173,10 @@
     <div class="notif-ctl">
       <input type="time" id="notifTime" value="20:00" aria-label="Reminder time">
       <button class="btn primary notif-btn" id="notifBtn" type="button">Turn on</button>
+    </div>
+    <div class="notif-code" id="notifCodeWrap" hidden>
+      <button class="btn notif-copy" id="notifCopy" type="button">Copy reminder code</button>
+      <span class="notif-hint">Paste the code to Jarvis in Telegram once. Change the time later? Copy it again.</span>
     </div>
   </section>
 
@@ -627,17 +634,18 @@
   document.addEventListener('visibilitychange', renderDigits);
 
   // ---------- daily reminder (Web Push) ----------
-  // The phone asks the browser for a push subscription and hands it (plus the
-  // chosen time) to a small relay topic on ntfy.sh. A job on the PC reads that
-  // topic and sends the daily push, so the nudge fires even with the app closed.
+  // The phone asks the browser for a push subscription, then shows a one-line
+  // code holding that subscription + the chosen time. Paste the code to Jarvis
+  // once: a small job on the PC then sends the daily push, so the nudge fires
+  // even when this page is closed.
   const VAPID_PUBLIC = 'BGdWIda73B-2OmSVivHltE_YvtrEDh9MCGl5RBz-lBOnAiPhzh2pPrvCXZXuoQg068ezmtAjzva5EUzSp0h6FTc';
-  const SUB_TOPIC = 'prankdaily-subs-2ea9e9453da14838c596';
   const TIME_KEY = 'prankDaily.remindTime';
+  const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
   function remindTime(){
     let t = '';
     try { t = localStorage.getItem(TIME_KEY) || ''; }catch(e){}
-    return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : '20:00';
+    return HHMM.test(t) ? t : '20:00';
   }
   function prettyTime(hhmm){
     const p = hhmm.split(':').map(Number);
@@ -652,30 +660,28 @@
     for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
-  function publishSub(sub){
-    if(!sub) return Promise.resolve(false);
+  function buildCode(sub){
+    if(!sub) return '';
     let tz = 'Asia/Bangkok';
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
-    const payload = JSON.stringify({
-      v: 1, ts: Date.now(), endpoint: sub.endpoint, keys: sub.keys,
-      time: remindTime(), tz: tz
+    const code = JSON.stringify({
+      v: 1, endpoint: sub.endpoint, keys: sub.keys,
+      time: remindTime(), tz: tz, ts: Date.now()
     });
-    // ntfy blocks browser POSTs (Origin header), so publish with a plain GET beacon
-    // that carries no Origin header. Fire-and-forget: it republishes on every load.
-    const url = 'https://ntfy.sh/' + SUB_TOPIC + '/publish?cache=yes&message=' + encodeURIComponent(payload);
-    return new Promise(function(res){
-      let done = false;
-      const fin = function(ok){ if(!done){ done = true; res(ok); } };
-      const img = new Image();
-      img.onload = img.onerror = function(){ fin(true); };
-      setTimeout(function(){ fin(true); }, 3000);
-      img.src = url;
-    });
+    window.__reminderCode = code;
+    return code;
+  }
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return false; });
+    }
+    return Promise.resolve(false);
   }
 
   function initReminder(){
     const card = $('#notifCard'), btn = $('#notifBtn'), timeEl = $('#notifTime'),
-          ttl = $('#notifTitle'), subLine = $('#notifSub');
+          ttl = $('#notifTitle'), subLine = $('#notifSub'),
+          codeWrap = $('#notifCodeWrap'), copyBtn = $('#notifCopy');
     if(!card || !btn || !timeEl) return;
     if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
 
@@ -691,16 +697,30 @@
         : 'One nudge a day on this phone. Tap Turn on, then allow notifications.';
       btn.textContent = on ? 'On ✓' : 'Turn on';
       btn.disabled = !!on;
+      if(codeWrap) codeWrap.hidden = !on;
     }
 
     timeEl.addEventListener('change', function(){
       const v = timeEl.value;
-      if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){ timeEl.value = remindTime(); return; }
+      if(!HHMM.test(v)){ timeEl.value = remindTime(); return; }
       try { localStorage.setItem(TIME_KEY, v); }catch(e){}
       paint(!!sub);
-      if(sub) publishSub(sub);
-      if(sub) toast('Reminder moved to ' + prettyTime(v));
+      if(sub){ buildCode(sub); toast('Reminder moved to ' + prettyTime(v) + ' — copy the code again'); }
     });
+
+    if(copyBtn){
+      copyBtn.addEventListener('click', function(){
+        if(!sub){ toast('Turn the reminder on first'); return; }
+        const code = buildCode(sub);
+        copyText(code).then(function(ok){
+          if(ok){
+            toast('Code copied — paste it to Jarvis on Telegram');
+          }else{
+            window.prompt('Copy this code and send it to Jarvis on Telegram:', code);
+          }
+        });
+      });
+    }
 
     btn.addEventListener('click', function(){
       btn.disabled = true;
@@ -725,11 +745,9 @@
             });
           }
           sub = s;
-          const sent = await publishSub(s);
+          buildCode(s);
           paint(true);
-          toast(sent
-            ? ('Daily reminder on — nudge at ' + prettyTime(remindTime()))
-            : 'Reminder saved on the phone, will sync when back online');
+          toast('Reminder on — tap Copy reminder code');
         }catch(err){
           paint(false);
           toast('Could not turn reminders on: ' + ((err && err.message) || 'unknown error'));
@@ -741,7 +759,7 @@
       try{
         const reg = await navigator.serviceWorker.register('sw.js');
         const s = await reg.pushManager.getSubscription();
-        if(s){ sub = s; paint(true); publishSub(s); }
+        if(s){ sub = s; paint(true); buildCode(s); }
       }catch(e){}
     })();
   }

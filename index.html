@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prank Daily 😈</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#6d4aff">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -25,6 +29,16 @@
   .streak-chip.dim{opacity:.55;box-shadow:3px 3px 0 #c9bda6;border-color:#8d80a0}
 
   .card{background:#fff;border:2px solid #221a33;border-radius:22px;box-shadow:4px 4px 0 #221a33;padding:18px}
+
+  .notif{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+  .notif-txt{flex:1 1 140px;min-width:0}
+  .notif-txt b{display:block;font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .notif-txt span{display:block;font-size:12px;line-height:1.4;color:#75688a;font-weight:600;margin-top:3px}
+  .notif-ctl{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .notif-ctl input[type=time]{font:inherit;font-size:14px;font-weight:800;padding:9px 8px;border-radius:12px;border:2px solid #221a33;background:#fff;color:#221a33;box-shadow:3px 3px 0 #221a33}
+  .notif-btn{flex:0 0 auto;padding:12px 14px}
+  .notif.on .notif-txt b{color:#1f9d55}
+  .notif.on .notif-btn:disabled{opacity:1;background:#1f9d55;border-color:#1f9d55;box-shadow:3px 3px 0 #221a33;color:#fff}
 
   .today-row{display:flex;align-items:center;gap:14px;justify-content:space-between}
   .eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#8a7ca0;text-transform:uppercase}
@@ -145,6 +159,17 @@
       <button class="tag-btn active" type="button" data-tag="smooth">😎 Smooth</button>
       <button class="tag-btn" type="button" data-tag="busted">😱 Busted</button>
       <input id="noteInput" type="text" maxlength="80" placeholder="optional note (target, reaction…)" autocomplete="off">
+    </div>
+  </section>
+
+  <section class="card notif" id="notifCard" hidden>
+    <div class="notif-txt">
+      <b id="notifTitle">Daily reminder</b>
+      <span id="notifSub">One nudge a day on this phone. Tap Turn on, then allow notifications.</span>
+    </div>
+    <div class="notif-ctl">
+      <input type="time" id="notifTime" value="20:00" aria-label="Reminder time">
+      <button class="btn primary notif-btn" id="notifBtn" type="button">Turn on</button>
     </div>
   </section>
 
@@ -600,6 +625,120 @@
     toast('All data wiped');
   });
   document.addEventListener('visibilitychange', renderDigits);
+
+  // ---------- daily reminder (Web Push) ----------
+  // The phone asks the browser for a push subscription and hands it (plus the
+  // chosen time) to a small relay topic on ntfy.sh. A job on the PC reads that
+  // topic and sends the daily push, so the nudge fires even with the app closed.
+  const VAPID_PUBLIC = 'BGdWIda73B-2OmSVivHltE_YvtrEDh9MCGl5RBz-lBOnAiPhzh2pPrvCXZXuoQg068ezmtAjzva5EUzSp0h6FTc';
+  const SUB_TOPIC = 'prankdaily-subs-2ea9e9453da14838c596';
+  const TIME_KEY = 'prankDaily.remindTime';
+
+  function remindTime(){
+    let t = '';
+    try { t = localStorage.getItem(TIME_KEY) || ''; }catch(e){}
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : '20:00';
+  }
+  function prettyTime(hhmm){
+    const p = hhmm.split(':').map(Number);
+    const ampm = p[0] < 12 ? 'AM' : 'PM';
+    const h12 = p[0] % 12 === 0 ? 12 : p[0] % 12;
+    return h12 + ':' + String(p[1]).padStart(2,'0') + ' ' + ampm;
+  }
+  function b64ToU8(s){
+    const pad = '='.repeat((4 - s.length % 4) % 4);
+    const bin = atob((s + pad).replace(/-/g,'+').replace(/_/g,'/'));
+    const out = new Uint8Array(bin.length);
+    for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function publishSub(sub){
+    if(!sub) return Promise.resolve(false);
+    let tz = 'Asia/Bangkok';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
+    return fetch('https://ntfy.sh/' + SUB_TOPIC, {
+      method: 'POST',
+      keepalive: true,
+      body: JSON.stringify({
+        v: 1, ts: Date.now(), endpoint: sub.endpoint, keys: sub.keys,
+        time: remindTime(), tz: tz
+      })
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  }
+
+  function initReminder(){
+    const card = $('#notifCard'), btn = $('#notifBtn'), timeEl = $('#notifTime'),
+          ttl = $('#notifTitle'), subLine = $('#notifSub');
+    if(!card || !btn || !timeEl) return;
+    if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+
+    let sub = null;
+    card.hidden = false;
+    timeEl.value = remindTime();
+
+    function paint(on){
+      card.classList.toggle('on', !!on);
+      ttl.textContent = on ? 'Daily reminder on' : 'Daily reminder';
+      subLine.textContent = on
+        ? ('Nudge at ' + prettyTime(remindTime()) + ' every day on this phone.')
+        : 'One nudge a day on this phone. Tap Turn on, then allow notifications.';
+      btn.textContent = on ? 'On ✓' : 'Turn on';
+      btn.disabled = !!on;
+    }
+
+    timeEl.addEventListener('change', function(){
+      const v = timeEl.value;
+      if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){ timeEl.value = remindTime(); return; }
+      try { localStorage.setItem(TIME_KEY, v); }catch(e){}
+      paint(!!sub);
+      if(sub) publishSub(sub);
+      if(sub) toast('Reminder moved to ' + prettyTime(v));
+    });
+
+    btn.addEventListener('click', function(){
+      btn.disabled = true;
+      btn.textContent = '…';
+      (async function(){
+        try{
+          if(Notification.permission !== 'granted'){
+            const perm = await Notification.requestPermission();
+            if(perm !== 'granted'){
+              paint(false);
+              toast('Notifications blocked — allow them for this site in Chrome');
+              return;
+            }
+          }
+          const reg = await navigator.serviceWorker.register('sw.js');
+          await navigator.serviceWorker.ready;
+          let s = await reg.pushManager.getSubscription();
+          if(!s){
+            s = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: b64ToU8(VAPID_PUBLIC)
+            });
+          }
+          sub = s;
+          const sent = await publishSub(s);
+          paint(true);
+          toast(sent
+            ? ('Daily reminder on — nudge at ' + prettyTime(remindTime()))
+            : 'Reminder saved on the phone, will sync when back online');
+        }catch(err){
+          paint(false);
+          toast('Could not turn reminders on: ' + ((err && err.message) || 'unknown error'));
+        }
+      })();
+    });
+
+    (async function(){
+      try{
+        const reg = await navigator.serviceWorker.register('sw.js');
+        const s = await reg.pushManager.getSubscription();
+        if(s){ sub = s; paint(true); publishSub(s); }
+      }catch(e){}
+    })();
+  }
+  initReminder();
 
   // ---------- boot ----------
   render();

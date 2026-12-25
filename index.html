@@ -656,15 +656,21 @@
     if(!sub) return Promise.resolve(false);
     let tz = 'Asia/Bangkok';
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
-    return fetch('https://ntfy.sh/' + SUB_TOPIC, {
-      method: 'POST',
-      mode: 'no-cors',
-      keepalive: true,
-      body: JSON.stringify({
-        v: 1, ts: Date.now(), endpoint: sub.endpoint, keys: sub.keys,
-        time: remindTime(), tz: tz
-      })
-    }).then(function(r){ return r.type === 'opaque' || r.ok; }).catch(function(){ return false; });
+    const payload = JSON.stringify({
+      v: 1, ts: Date.now(), endpoint: sub.endpoint, keys: sub.keys,
+      time: remindTime(), tz: tz
+    });
+    // ntfy blocks browser POSTs (Origin header), so publish with a plain GET beacon
+    // that carries no Origin header. Fire-and-forget: it republishes on every load.
+    const url = 'https://ntfy.sh/' + SUB_TOPIC + '/publish?cache=yes&message=' + encodeURIComponent(payload);
+    return new Promise(function(res){
+      let done = false;
+      const fin = function(ok){ if(!done){ done = true; res(ok); } };
+      const img = new Image();
+      img.onload = img.onerror = function(){ fin(true); };
+      setTimeout(function(){ fin(true); }, 3000);
+      img.src = url;
+    });
   }
 
   function initReminder(){

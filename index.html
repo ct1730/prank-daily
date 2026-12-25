@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prank Daily 😈</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,"Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;
+    color:#221a33;
+    background-color:#f8efdd;
+    background-image:radial-gradient(#eadcc2 1.1px, transparent 1.1px);
+    background-size:18px 18px;
+    min-height:100vh;
+    padding:28px 14px 44px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}
+  h1{margin:0;font-size:28px;letter-spacing:-.02em;font-weight:800}
+  .sub{margin:2px 0 0;font-size:13px;color:#75688a;font-weight:600}
+  .streak-chip{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #221a33;border-radius:999px;padding:8px 14px;font-weight:800;font-size:17px;box-shadow:3px 3px 0 #221a33;white-space:nowrap}
+  .streak-chip.dim{opacity:.55;box-shadow:3px 3px 0 #c9bda6;border-color:#8d80a0}
+
+  .card{background:#fff;border:2px solid #221a33;border-radius:22px;box-shadow:4px 4px 0 #221a33;padding:18px}
+
+  .today-row{display:flex;align-items:center;gap:14px;justify-content:space-between}
+  .eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#8a7ca0;text-transform:uppercase}
+  .today-state{font-size:20px;font-weight:800;margin-top:4px;letter-spacing:-.01em}
+  .today-sub{font-size:13px;color:#75688a;margin-top:4px;font-weight:500}
+  .ring-wrap{position:relative;width:74px;height:74px;flex:0 0 74px}
+  .ring{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:7}
+  .ring .bg{stroke:#f0e6d2}
+  .ring .fg{stroke:#6d4aff;stroke-linecap:round;transition:stroke-dashoffset .3s ease}
+  .ring-wrap.full .fg{stroke:#1f9d55}
+  .ring-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+
+  .watch-label{font-size:11px;letter-spacing:.12em;font-weight:800;color:#8a7ca0;text-transform:uppercase}
+  .digits{font-family:"Cascadia Mono","JetBrains Mono",Consolas,"Courier New",monospace;font-size:clamp(46px,13.5vw,60px);font-weight:700;text-align:center;letter-spacing:.01em;font-variant-numeric:tabular-nums;margin:12px 0 14px;line-height:1;color:#221a33}
+  .watch-card.is-running .digits{color:#6d4aff}
+  .watch-btns{display:flex;gap:8px}
+  .btn{flex:1;font:inherit;font-weight:800;font-size:15px;padding:12px 8px;border-radius:14px;border:2px solid #221a33;cursor:pointer;background:#fff;color:#221a33;box-shadow:3px 3px 0 #221a33;transition:transform .05s ease, box-shadow .05s ease;white-space:nowrap}
+  .btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #221a33}
+  .btn:disabled{opacity:.4;cursor:default;box-shadow:3px 3px 0 #b9ad9c;border-color:#b9ad9c}
+  .btn.primary{background:#6d4aff;color:#fff}
+  .btn.primary.running{background:#ffb020;color:#221a33}
+  .btn.save{background:#1f9d55;color:#fff}
+  .btn.ghost{background:#fff;flex:0 0 auto;padding:12px 14px}
+  .btn:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+
+  .toolbar{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .tag-btn{font:inherit;font-size:13px;font-weight:700;padding:7px 11px;border-radius:999px;border:1.5px solid #cabfae;background:#fbf6eb;color:#5d5170;cursor:pointer}
+  .tag-btn.active{border-color:#221a33;background:#221a33;color:#fff}
+  #noteInput{flex:1;min-width:140px;font:inherit;font-size:13px;padding:7px 11px;border-radius:999px;border:1.5px solid #cabfae;background:#fbf6eb;color:#221a33}
+  #noteInput:focus{outline:2px solid #6d4aff;outline-offset:1px}
+  #noteInput::placeholder{color:#a294b5}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{background:#fff;border:2px solid #221a33;border-radius:18px;box-shadow:4px 4px 0 #221a33;padding:14px 14px 12px}
+  .stat .k{font-size:11px;letter-spacing:.1em;font-weight:800;color:#8a7ca0;text-transform:uppercase}
+  .stat .v{font-size:24px;font-weight:800;margin-top:4px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .stat .s{font-size:12px;color:#75688a;margin-top:2px;font-weight:500}
+
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .card-head h2{margin:0;font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .muted{font-size:12px;color:#8a7ca0;font-weight:600}
+  .heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+  .sq{aspect-ratio:1/1;border-radius:5px;background:#f1e8d6}
+  .sq.l1{background:#d9ccff}
+  .sq.l2{background:#a98dff}
+  .sq.l3{background:#7d5bff}
+  .sq.l4{background:#5a2fe0}
+  .sq.today{outline:2px solid #221a33;outline-offset:1px}
+  .sq.blank{background:transparent}
+  .legend{display:flex;align-items:center;gap:3px;font-size:11px;color:#8a7ca0;font-weight:600}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+  .day-head{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8a7ca0;margin:14px 2px 6px}
+  .day-head:first-child{margin-top:0}
+  .entry{display:flex;align-items:center;gap:10px;padding:10px 10px;border:1.5px solid #e8dcc6;border-radius:14px;margin-bottom:8px;background:#fffdf7}
+  .tagdot{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+  .tagdot.smooth{background:#1f9d55}
+  .tagdot.busted{background:#e5484d}
+  .entry-main{flex:1;min-width:0}
+  .entry-top{display:flex;align-items:baseline;gap:8px;font-size:15px}
+  .entry-top b{font-weight:800;font-size:16px}
+  .taglabel{font-size:12px;color:#75688a;font-weight:600}
+  .entry-meta{font-size:12px;color:#8a7ca0;margin-top:2px;overflow-wrap:anywhere}
+  .del{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:1.5px solid #d8ccb8;background:#fff;color:#8a7ca0;font-size:16px;line-height:1;cursor:pointer;padding:0}
+  .del:hover{border-color:#e5484d;color:#e5484d}
+  .empty{padding:14px 6px 8px;text-align:center;color:#8a7ca0;font-size:14px;line-height:1.5}
+
+  .foot{display:flex;justify-content:center;gap:12px;align-items:center;flex-wrap:wrap;padding:2px 0 6px}
+  .linkbtn{font:inherit;font-size:12px;font-weight:700;color:#75688a;background:none;border:none;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:4px}
+  .linkbtn.danger{color:#e5484d;font-weight:800}
+  .foot-note{font-size:11px;color:#a99bb8;text-align:center;margin:0}
+
+  #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);background:#221a33;color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .18s ease, transform .18s ease;z-index:10;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div>
+      <h1>Prank Daily 😈</h1>
+      <p class="sub" id="todayLabel"></p>
+    </div>
+    <div class="streak-chip" id="streakChip" title="Current streak">🔥 <b id="streakNum">0</b></div>
+  </header>
+
+  <section class="card today-card">
+    <div class="today-row">
+      <div>
+        <div class="eyebrow">Today</div>
+        <div class="today-state" id="todayState">No prank yet today 😈</div>
+        <div class="today-sub" id="todaySub"></div>
+      </div>
+      <div class="ring-wrap" id="ringWrap" title="Today's prank time vs 10 min goal">
+        <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="bg" cx="32" cy="32" r="26"></circle>
+          <circle class="fg" id="ringFg" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+        </svg>
+        <div class="ring-txt" id="ringTxt">0%</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card watch-card" id="watchCard">
+    <div class="watch-label">Stopwatch · how long can you keep it going?</div>
+    <div class="digits" id="digits" aria-live="off">00:00.00</div>
+    <div class="watch-btns">
+      <button class="btn primary" id="startBtn" type="button">▶ Start</button>
+      <button class="btn save" id="saveBtn" type="button" disabled>Save prank</button>
+      <button class="btn ghost" id="resetBtn" type="button" disabled>Reset</button>
+    </div>
+    <div class="toolbar">
+      <button class="tag-btn active" type="button" data-tag="smooth">😎 Smooth</button>
+      <button class="tag-btn" type="button" data-tag="busted">😱 Busted</button>
+      <input id="noteInput" type="text" maxlength="80" placeholder="optional note (target, reaction…)" autocomplete="off">
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="k">🔥 Current streak</div>
+      <div class="v" id="stStreak">0</div>
+      <div class="s" id="stStreakSub">Longest: 0 days</div>
+    </div>
+    <div class="stat">
+      <div class="k">🏆 Best prank</div>
+      <div class="v" id="stBest">—</div>
+      <div class="s" id="stBestSub">Avg: —</div>
+    </div>
+    <div class="stat">
+      <div class="k">⏳ Total time</div>
+      <div class="v" id="stTotal">0s</div>
+      <div class="s" id="stTotalSub">0 pranks logged</div>
+    </div>
+    <div class="stat">
+      <div class="k">📅 Days pranked</div>
+      <div class="v" id="stDays">0</div>
+      <div class="s" id="stDaysSub">—</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Last 10 weeks</h2>
+      <span class="legend">less <i style="background:#f1e8d6"></i><i style="background:#d9ccff"></i><i style="background:#a98dff"></i><i style="background:#7d5bff"></i><i style="background:#5a2fe0"></i> more</span>
+    </div>
+    <div class="heat" id="heat" aria-label="Prank calendar for the last 10 weeks"></div>
+    <div class="muted" style="margin-top:10px">Each square = one day · darker = more prank time</div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Prank log</h2>
+      <span class="muted" id="logCount"></span>
+    </div>
+    <div id="histList"></div>
+  </section>
+
+  <div class="foot">
+    <button class="linkbtn" id="exportBtn" type="button">Export JSON</button>
+    <button class="linkbtn" id="resetAllBtn" type="button">Reset all data</button>
+  </div>
+  <p class="foot-note">Saved in this browser only — nothing leaves your PC.</p>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const LS_KEY = 'prankDaily.v1';
+  const GOAL_MIN = 10;
+  const $ = function(s){ return document.querySelector(s); };
+
+  // ---------- date helpers ----------
+  function dayKey(d){
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function parseKey(k){
+    const p = k.split('-').map(Number);
+    return new Date(p[0], p[1]-1, p[2]);
+  }
+  function startOfDay(d){
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function addDays(d, n){
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+
+  // ---------- formatting ----------
+  function fmtClock(ms){
+    if(!Number.isFinite(ms) || ms < 0) ms = 0;
+    const cs = Math.floor(ms / 10);
+    const h = Math.floor(cs / 360000);
+    const m = Math.floor(cs / 6000) % 60;
+    const s = Math.floor(cs / 100) % 60;
+    const c = cs % 100;
+    const p2 = function(n){ return String(n).padStart(2,'0'); };
+    if(h > 0) return h + ':' + p2(m) + ':' + p2(s);
+    return p2(m) + ':' + p2(s) + '.' + p2(c);
+  }
+  function fmtHuman(ms){
+    if(!Number.isFinite(ms) || ms < 0) ms = 0;
+    const totalS = Math.floor(ms / 1000);
+    const h = Math.floor(totalS / 3600);
+    const m = Math.floor(totalS / 60) % 60;
+    const s = totalS % 60;
+    if(h > 0) return m > 0 ? h + 'h ' + m + 'm' : h + 'h';
+    if(m > 0) return s > 0 ? m + 'm ' + s + 's' : m + 'm';
+    return s + 's';
+  }
+  function esc(v){
+    return String(v).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  // ---------- pure streak / heat logic ----------
+  function currentStreak(daySet, today){
+    let d = startOfDay(today);
+    let pending = false;
+    if(!daySet.has(dayKey(d))){
+      d = addDays(d, -1);
+      if(!daySet.has(dayKey(d))) return { count: 0, pendingToday: false };
+      pending = true;
+    }
+    let n = 0;
+    while(daySet.has(dayKey(d))){ n++; d = addDays(d, -1); }
+    return { count: n, pendingToday: pending };
+  }
+  function longestStreak(daySet){
+    let best = 0;
+    daySet.forEach(function(k){
+      const d = parseKey(k);
+      if(daySet.has(dayKey(addDays(d, -1)))) return; // not the start of a run
+      let n = 0, c = d;
+      while(daySet.has(dayKey(c))){ n++; c = addDays(c, 1); }
+      if(n > best) best = n;
+    });
+    return best;
+  }
+  function heatCells(sessions, today){
+    const t = startOfDay(today);
+    const mon = addDays(t, -(((t.getDay() + 6) % 7))); // Monday of this week
+    const start = addDays(mon, -63);                    // 10 weeks total
+    const map = {};
+    sessions.forEach(function(s){
+      const k = dayKey(new Date(s.ts));
+      if(!map[k]) map[k] = { count: 0, total: 0 };
+      map[k].count++;
+      map[k].total += s.dur;
+    });
+    const cells = [];
+    for(let i = 0; i < 70; i++){
+      const d = addDays(start, i);
+      const k = dayKey(d);
+      const info = map[k] || { count: 0, total: 0 };
+      let level = 0;
+      if(info.count > 0){
+        if(info.total >= 10*60000) level = 4;
+        else if(info.total >= 5*60000) level = 3;
+        else if(info.total >= 60000) level = 2;
+        else level = 1;
+      }
+      cells.push({
+        key: k, count: info.count, total: info.total, level: level,
+        isToday: k === dayKey(t),
+        future: d.getTime() > t.getTime()
+      });
+    }
+    return cells;
+  }
+
+  // ---------- state ----------
+  function defaultState(){
+    return {
+      v: 1,
+      sessions: [],
+      timer: { running: false, startedAt: null, accum: 0 },
+      tag: 'smooth'
+    };
+  }
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return defaultState();
+      const o = JSON.parse(raw);
+      if(!o || typeof o !== 'object') return defaultState();
+      const ti = (o.timer && typeof o.timer === 'object') ? o.timer : {};
+      const running = !!ti.running && Number.isFinite(ti.startedAt);
+      return {
+        v: 1,
+        sessions: Array.isArray(o.sessions) ? o.sessions.filter(function(s){
+          return s && typeof s === 'object' && Number.isFinite(s.ts) && Number.isFinite(s.dur) && s.dur > 0;
+        }) : [],
+        timer: {
+          running: running,
+          startedAt: running ? ti.startedAt : null,
+          accum: Number.isFinite(ti.accum) ? Math.max(0, ti.accum) : 0
+        },
+        tag: (o.tag === 'busted' || o.tag === 'smooth') ? o.tag : 'smooth'
+      };
+    }catch(e){ return defaultState(); }
+  }
+  let state = loadState();
+  function persist(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  }
+  function elapsed(){
+    const t = state.timer;
+    const extra = (t.running && t.startedAt) ? Math.max(0, Date.now() - t.startedAt) : 0;
+    return t.accum + extra;
+  }
+
+  // ---------- actions ----------
+  function toggleStart(){
+    const t = state.timer;
+    if(t.running){
+      t.accum = elapsed();
+      t.running = false;
+      t.startedAt = null;
+    } else {
+      t.running = true;
+      t.startedAt = Date.now();
+    }
+    persist();
+    render();
+  }
+  function savePrank(){
+    const dur = elapsed();
+    if(dur < 1000){ toast('Prank too short to log — needs 1 second or more'); return; }
+    const now = Date.now();
+    state.sessions.push({
+      id: 'p' + now.toString(36) + Math.random().toString(36).slice(2, 6),
+      ts: now,
+      dur: Math.round(dur),
+      tag: state.tag,
+      note: ($('#noteInput').value || '').trim().slice(0, 80)
+    });
+    state.timer = { running: false, startedAt: null, accum: 0 };
+    $('#noteInput').value = '';
+    persist();
+    render();
+    toast('Prank logged 🎉');
+  }
+  function resetWatch(){
+    if(!state.timer.running && state.timer.accum <= 0) return;
+    state.timer = { running: false, startedAt: null, accum: 0 };
+    persist();
+    render();
+    toast('Stopwatch cleared');
+  }
+  function deleteSession(id){
+    const before = state.sessions.length;
+    state.sessions = state.sessions.filter(function(s){ return s.id !== id; });
+    if(state.sessions.length !== before){
+      persist();
+      render();
+      toast('Entry deleted');
+    }
+  }
+
+  // ---------- toast ----------
+  let toastTimer = null;
+  function toast(msg){
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1900);
+  }
+
+  // ---------- rendering ----------
+  const RING_C = 2 * Math.PI * 26;
+
+  function renderDigits(){
+    const e = elapsed();
+    $('#digits').textContent = fmtClock(e);
+    const sb = $('#saveBtn');
+    const shouldDisable = !(e >= 1000);
+    if(sb.disabled !== shouldDisable) sb.disabled = shouldDisable;
+  }
+
+  function renderWatch(){
+    const t = state.timer;
+    const e = elapsed();
+    const sb = $('#startBtn');
+    sb.textContent = t.running ? '⏸ Pause' : (t.accum > 0 ? '▶ Resume' : '▶ Start');
+    sb.classList.toggle('running', t.running);
+    $('#watchCard').classList.toggle('is-running', t.running);
+    $('#resetBtn').disabled = !(t.running || t.accum > 0);
+    renderDigits();
+  }
+
+  function dayLabel(key, now){
+    if(key === dayKey(now)) return 'Today';
+    if(key === dayKey(addDays(now, -1))) return 'Yesterday';
+    const d = parseKey(key);
+    const opts = { weekday: 'short', day: 'numeric', month: 'short' };
+    if(d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
+    return d.toLocaleDateString('en-GB', opts);
+  }
+
+  function render(){
+    const now = new Date();
+    const todayKey = dayKey(now);
+    const byDay = {};
+    state.sessions.forEach(function(s){
+      const k = dayKey(new Date(s.ts));
+      if(!byDay[k]) byDay[k] = { count: 0, total: 0 };
+      byDay[k].count++;
+      byDay[k].total += s.dur;
+    });
+    const today = byDay[todayKey] || { count: 0, total: 0 };
+
+    $('#todayLabel').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    const daySet = new Set(Object.keys(byDay));
+    const cs = currentStreak(daySet, now);
+    const longest = longestStreak(daySet);
+    $('#streakNum').textContent = cs.count;
+    const chip = $('#streakChip');
+    chip.classList.toggle('dim', cs.count === 0);
+    chip.title = cs.count === 0 ? 'No active streak' : (cs.pendingToday ? 'Prank today to keep it alive' : 'Streak active — pranked today');
+
+    // today card
+    if(today.count === 0){
+      $('#todayState').textContent = 'No prank yet today 😈';
+      $('#todaySub').textContent = cs.pendingToday
+        ? ('Prank once to keep your ' + cs.count + '-day streak alive')
+        : 'One prank a day keeps the boredom away';
+    } else {
+      $('#todayState').textContent = today.count + ' prank' + (today.count > 1 ? 's' : '') + ' today · ' + fmtHuman(today.total);
+      const pct = Math.min(100, Math.round(today.total / (GOAL_MIN * 60000) * 100));
+      $('#todaySub').textContent = 'Daily goal ' + GOAL_MIN + ' min · ' + pct + '% done';
+    }
+    const frac = Math.max(0, Math.min(1, today.total / (GOAL_MIN * 60000)));
+    $('#ringFg').setAttribute('stroke-dasharray', RING_C.toFixed(2));
+    $('#ringFg').setAttribute('stroke-dashoffset', (RING_C * (1 - frac)).toFixed(2));
+    $('#ringWrap').classList.toggle('full', frac >= 1);
+    $('#ringTxt').textContent = Math.round(frac * 100) + '%';
+
+    // stats
+    const n = state.sessions.length;
+    const totalAll = state.sessions.reduce(function(a, s){ return a + s.dur; }, 0);
+    const best = n ? Math.max.apply(null, state.sessions.map(function(s){ return s.dur; })) : 0;
+    const dayKeys = Object.keys(byDay).sort();
+    $('#stStreak').textContent = cs.count;
+    $('#stStreakSub').textContent = 'Longest: ' + longest + ' day' + (longest === 1 ? '' : 's');
+    $('#stBest').textContent = n ? fmtHuman(best) : '—';
+    $('#stBestSub').textContent = n ? ('Avg: ' + fmtHuman(totalAll / n)) : 'Avg: —';
+    $('#stTotal').textContent = n ? fmtHuman(totalAll) : '0s';
+    $('#stTotalSub').textContent = n + ' prank' + (n === 1 ? '' : 's') + ' logged';
+    $('#stDays').textContent = dayKeys.length;
+    if(dayKeys.length){
+      const first = parseKey(dayKeys[0]);
+      $('#stDaysSub').textContent = 'since ' + first.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    } else {
+      $('#stDaysSub').textContent = '—';
+    }
+
+    // heatmap
+    const cells = heatCells(state.sessions, now);
+    let heatHtml = '';
+    cells.forEach(function(c){
+      if(c.future){ heatHtml += '<div class="sq blank" aria-hidden="true"></div>'; return; }
+      const title = c.key + ': ' + c.count + ' prank' + (c.count === 1 ? '' : 's') + (c.count ? ', ' + fmtHuman(c.total) : '');
+      heatHtml += '<div class="sq l' + c.level + (c.isToday ? ' today' : '') + '" title="' + esc(title) + '"></div>';
+    });
+    $('#heat').innerHTML = heatHtml;
+
+    // history
+    const sorted = state.sessions.slice().sort(function(a, b){ return b.ts - a.ts; });
+    const shown = sorted.slice(0, 60);
+    $('#logCount').textContent = n ? (n <= 60 ? (n + ' entr' + (n === 1 ? 'y' : 'ies')) : ('latest 60 of ' + n)) : '';
+    const groups = [];
+    const seen = new Set();
+    shown.forEach(function(s){
+      const k = dayKey(new Date(s.ts));
+      if(!seen.has(k)){ seen.add(k); groups.push({ key: k, items: [] }); }
+      groups[groups.length - 1].items.push(s);
+    });
+    let hist = '';
+    groups.forEach(function(g){
+      hist += '<div class="day-head">' + esc(dayLabel(g.key, now)) + '</div>';
+      g.items.forEach(function(s){
+        const t = new Date(s.ts);
+        const time = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+        const tag = s.tag === 'busted' ? 'busted' : 'smooth';
+        const tagTxt = tag === 'busted' ? '😱 Busted' : '😎 Smooth';
+        hist += '<div class="entry">'
+          + '<span class="tagdot ' + tag + '"></span>'
+          + '<div class="entry-main">'
+          +   '<div class="entry-top"><b>' + esc(fmtHuman(s.dur)) + '</b><span class="taglabel">' + tagTxt + '</span></div>'
+          +   '<div class="entry-meta">' + time + (s.note ? ' · ' + esc(s.note) : '') + '</div>'
+          + '</div>'
+          + '<button class="del" type="button" data-del="' + esc(s.id) + '" aria-label="Delete entry" title="Delete">×</button>'
+          + '</div>';
+      });
+    });
+    if(!n){
+      hist = '<div class="empty">No pranks logged yet.<br>Hit <b>Start</b> above, do something mischievous, then save it 😈</div>';
+    }
+    $('#histList').innerHTML = hist;
+
+    // tag chips
+    document.querySelectorAll('.tag-btn').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('data-tag') === state.tag);
+    });
+
+    renderWatch();
+  }
+
+  // ---------- events ----------
+  $('#startBtn').addEventListener('click', toggleStart);
+  $('#saveBtn').addEventListener('click', savePrank);
+  $('#resetBtn').addEventListener('click', resetWatch);
+  document.querySelectorAll('.tag-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      state.tag = b.getAttribute('data-tag') === 'busted' ? 'busted' : 'smooth';
+      persist();
+      render();
+    });
+  });
+  $('#histList').addEventListener('click', function(ev){
+    const btn = ev.target.closest('[data-del]');
+    if(btn) deleteSession(btn.getAttribute('data-del'));
+  });
+  $('#exportBtn').addEventListener('click', function(){
+    try{
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'prank-daily-' + dayKey(new Date()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+      toast('Exported JSON');
+    }catch(e){ toast('Export is not supported here'); }
+  });
+  let resetArmed = false, resetTimer = null;
+  $('#resetAllBtn').addEventListener('click', function(){
+    const btn = $('#resetAllBtn');
+    if(!resetArmed){
+      resetArmed = true;
+      btn.textContent = 'Tap again to wipe everything';
+      btn.classList.add('danger');
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(function(){
+        resetArmed = false;
+        btn.textContent = 'Reset all data';
+        btn.classList.remove('danger');
+      }, 3000);
+      return;
+    }
+    resetArmed = false;
+    clearTimeout(resetTimer);
+    btn.textContent = 'Reset all data';
+    btn.classList.remove('danger');
+    state = defaultState();
+    persist();
+    render();
+    toast('All data wiped');
+  });
+  document.addEventListener('visibilitychange', renderDigits);
+
+  // ---------- boot ----------
+  render();
+  setInterval(function(){
+    if(state.timer.running) renderDigits();
+  }, 16);
+
+  // ---------- test hooks (invisible to the user) ----------
+  const q = new URLSearchParams(location.search);
+
+  function runSelfTest(){
+    let checks = 0;
+    const fails = [];
+    const ok = function(cond, name){ checks++; if(!cond) fails.push(name); };
+
+    ok(fmtClock(0) === '00:00.00', 'clock zero');
+    ok(fmtClock(65432) === '01:05.43', 'clock 1m05.43');
+    ok(fmtClock(3661000) === '1:01:01', 'clock hour');
+    ok(fmtClock(-5) === '00:00.00', 'clock negative clamp');
+    ok(fmtClock(NaN) === '00:00.00', 'clock nan clamp');
+
+    ok(fmtHuman(0) === '0s', 'human zero');
+    ok(fmtHuman(1500) === '1s', 'human 1s');
+    ok(fmtHuman(65000) === '1m 5s', 'human 1m5s');
+    ok(fmtHuman(60000) === '1m', 'human 1m');
+    ok(fmtHuman(3600000) === '1h', 'human 1h');
+    ok(fmtHuman(3660000) === '1h 1m', 'human 1h1m');
+
+    ok(dayKey(new Date(2026, 11, 25, 15, 30)) === '2026-12-25', 'dayKey format');
+    ok(dayKey(parseKey('2026-12-25')) === '2026-12-25', 'dayKey roundtrip');
+    ok(dayKey(addDays(new Date(2026, 11, 31), 1)) === '2027-01-01', 'addDays year roll');
+    ok(dayKey(addDays(new Date(2026, 2, 1), -1)) === '2026-02-28', 'addDays month roll');
+
+    const setOf = function(){ return new Set(Array.prototype.slice.call(arguments)); };
+    let r = currentStreak(setOf('2026-12-20', '2026-12-21', '2026-12-22'), new Date(2026, 11, 22));
+    ok(r.count === 3 && !r.pendingToday, 'streak active today');
+    r = currentStreak(setOf('2026-12-20', '2026-12-21', '2026-12-22'), new Date(2026, 11, 23));
+    ok(r.count === 3 && r.pendingToday, 'streak pending today');
+    r = currentStreak(setOf('2026-12-20', '2026-12-21', '2026-12-22'), new Date(2026, 11, 24));
+    ok(r.count === 0 && !r.pendingToday, 'streak broken');
+    r = currentStreak(setOf('2026-12-25'), new Date(2026, 11, 25));
+    ok(r.count === 1 && !r.pendingToday, 'streak single day');
+    ok(currentStreak(new Set(), new Date(2026, 11, 25)).count === 0, 'streak empty set');
+    r = currentStreak(setOf('2026-11-29', '2026-11-30', '2026-12-01'), new Date(2026, 11, 1));
+    ok(r.count === 3, 'streak across month boundary');
+    r = currentStreak(setOf('2025-12-31', '2026-01-01'), new Date(2026, 0, 1));
+    ok(r.count === 2, 'streak across year boundary');
+
+    ok(longestStreak(setOf('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-10', '2026-12-11')) === 3, 'longest 3');
+    ok(longestStreak(new Set()) === 0, 'longest empty');
+    ok(longestStreak(setOf('2026-11-30', '2026-12-01')) === 2, 'longest month boundary');
+
+    const hc = heatCells([], new Date(2026, 11, 25)); // Fri 25 Dec 2026
+    ok(hc.length === 70, 'heat 70 cells');
+    ok(hc[0].key === '2026-10-19', 'heat starts Monday 9 weeks back');
+    ok(hc.find(function(c){ return c.isToday; }).key === '2026-12-25', 'heat contains today');
+    ok(hc.filter(function(c){ return c.future; }).length === 2, 'heat future cells Sat+Sun');
+    ok(hc.every(function(c){ return c.level >= 0 && c.level <= 4; }), 'heat levels bounded');
+
+    const fx = [
+      { ts: new Date(2026, 11, 25, 10, 0).getTime(), dur: 12 * 60000 },
+      { ts: new Date(2026, 11, 25, 11, 0).getTime(), dur: 60000 },
+      { ts: new Date(2026, 11, 24, 9, 0).getTime(), dur: 30000 }
+    ];
+    const hc2 = heatCells(fx, new Date(2026, 11, 25));
+    const todayCell = hc2.find(function(c){ return c.isToday; });
+    const yCell = hc2.find(function(c){ return c.key === '2026-12-24'; });
+    ok(todayCell.count === 2 && todayCell.level === 4, 'heat today level 4');
+    ok(yCell.count === 1 && yCell.level === 1, 'heat short day level 1');
+    ok(hc2.filter(function(c){ return c.count > 0; }).length === 2, 'heat active days counted');
+
+    const fracs = [0, 1500, 12 * 60000, 99999999].map(function(v){
+      const f = Math.max(0, Math.min(1, v / (GOAL_MIN * 60000)));
+      return Number.isFinite(f) ? 1 : 0;
+    });
+    ok(fracs.every(function(x){ return x === 1; }), 'ring fraction finite');
+    ok(Number.isFinite(RING_C) && RING_C > 0, 'ring circumference finite');
+
+    const pre = document.createElement('pre');
+    pre.id = 'selftest';
+    pre.style.display = 'block';
+    pre.textContent = fails.length
+      ? ('SELFTEST FAIL ' + (checks - fails.length) + '/' + checks + ' :: ' + fails.join(', '))
+      : ('SELFTEST PASS ' + checks + '/' + checks);
+    document.body.appendChild(pre);
+  }
+
+  function runActTest(){
+    const res = [];
+    const ok = function(c, n){ res.push((c ? 'PASS ' : 'FAIL ') + n); };
+    const sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+    (async function(){
+      try{
+        ok(state.sessions.length === 0, 'clean start');
+        ok($('#digits').textContent === '00:00.00', 'digits start zero');
+        ok($('#saveBtn').disabled === true, 'save disabled at start');
+
+        $('#startBtn').click();
+        ok(state.timer.running === true, 'timer running after start');
+        ok(/Pause/.test($('#startBtn').textContent), 'button says Pause');
+        await sleep(1500);
+        ok($('#digits').textContent !== '00:00.00', 'digits ticking');
+        ok($('#saveBtn').disabled === false, 'save enabled while running');
+
+        $('#startBtn').click();
+        ok(state.timer.running === false, 'paused');
+        const acc = state.timer.accum;
+        ok(acc >= 1400, 'accum captured (' + acc + 'ms)');
+
+        document.querySelector('.tag-btn[data-tag="busted"]').click();
+        ok(state.tag === 'busted', 'tag switched to busted');
+        $('#noteInput').value = 'test note';
+        $('#saveBtn').click();
+
+        ok(state.sessions.length === 1, 'session saved');
+        ok(state.sessions[0].dur >= 1400, 'duration stored');
+        ok(state.sessions[0].tag === 'busted', 'tag stored');
+        ok(state.sessions[0].note === 'test note', 'note stored');
+        ok(state.timer.accum === 0 && state.timer.running === false, 'timer reset after save');
+        ok($('#digits').textContent === '00:00.00', 'digits back to zero');
+        ok($('#todayState').textContent.indexOf('1 prank today') === 0, 'today state updated');
+        ok($('#streakNum').textContent === '1', 'streak is 1');
+        ok($('#stTotal').textContent !== '0s', 'total stat updated');
+        ok(document.querySelectorAll('#histList .entry').length === 1, 'history shows 1 entry');
+        ok(document.querySelectorAll('#histList .tagdot.busted').length === 1, 'busted dot rendered');
+        ok($('#histList').textContent.indexOf('test note') !== -1, 'note rendered in history');
+        ok($('#saveBtn').disabled === true, 'save disabled again');
+        ok($('#resetBtn').disabled === true, 'reset disabled again');
+        ok(document.querySelectorAll('#heat .sq.today').length === 1, 'heatmap today cell marked');
+        const stored = JSON.parse(localStorage.getItem(LS_KEY));
+        ok(stored.sessions.length === 1, 'stored in localStorage');
+
+        document.querySelector('#histList .del').click();
+        ok(state.sessions.length === 0, 'delete works');
+        ok(document.querySelectorAll('#histList .entry').length === 0, 'history empty after delete');
+        ok(JSON.parse(localStorage.getItem(LS_KEY)).sessions.length === 0, 'delete persisted');
+        ok($('#streakNum').textContent === '0', 'streak back to 0');
+
+        document.querySelector('.tag-btn[data-tag="smooth"]').click();
+        ok(state.tag === 'smooth', 'tag switched back');
+        $('#startBtn').click();
+        await sleep(1200);
+        $('#startBtn').click();
+        $('#saveBtn').click();
+        ok(state.sessions.length === 1, 'resume+save leaves 1 entry');
+        ok(state.sessions[0].tag === 'smooth', 'second entry smooth');
+        ok(state.sessions[0].note === '', 'second entry no note');
+      }catch(e){
+        ok(false, 'exception: ' + e.message);
+      }
+      const pre = document.createElement('pre');
+      pre.id = 'acttest';
+      pre.style.display = 'block';
+      pre.textContent = 'ACTTEST ' + res.filter(function(r){ return r.indexOf('PASS') === 0; }).length + '/' + res.length
+        + ' :: ' + res.join(' | ');
+      document.body.appendChild(pre);
+    })();
+  }
+
+  if(q.get('selftest') === '1') runSelfTest();
+  if(q.get('act') === '1') runActTest();
+  if(q.get('diag') === '1'){
+    setTimeout(function(){
+      const vw = document.documentElement.clientWidth;
+      const sw = document.documentElement.scrollWidth;
+      let bad = 0;
+      document.querySelectorAll('body *').forEach(function(el){
+        if(el.getBoundingClientRect().right > vw + 1) bad++;
+      });
+      document.title = 'DIAG vw=' + vw + ' sw=' + sw + ' bad=' + bad;
+    }, 400);
+  }
+})();
+</script>
+</body>
+</html>

@@ -658,12 +658,13 @@
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
     return fetch('https://ntfy.sh/' + SUB_TOPIC, {
       method: 'POST',
+      mode: 'no-cors',
       keepalive: true,
       body: JSON.stringify({
         v: 1, ts: Date.now(), endpoint: sub.endpoint, keys: sub.keys,
         time: remindTime(), tz: tz
       })
-    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+    }).then(function(r){ return r.type === 'opaque' || r.ok; }).catch(function(){ return false; });
   }
 
   function initReminder(){

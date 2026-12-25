@@ -16,7 +16,11 @@ self.addEventListener('push', function(e){
     icon:  new URL('icon-192.png', self.registration.scope).href,
     data: { url: './' }
   };
-  e.waitUntil(self.registration.showNotification(title, opts));
+  // remember the last push we received so the page can show it as "last nudge"
+  var stamp = caches.open('prank-diag').then(function(c){
+    return c.put('/last-push', new Response(JSON.stringify({ at: new Date().toISOString(), title: title, body: body })));
+  }).catch(function(){});
+  e.waitUntil(Promise.all([self.registration.showNotification(title, opts), stamp]));
 });
 
 self.addEventListener('notificationclick', function(e){
